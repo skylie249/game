@@ -20,6 +20,7 @@
 | `exorcist` | 꼬마 퇴마사 키우기 | 육성 | https://exorcist.nexalab.app | 연결됨 |
 | `match` | 콩콩펫 퍼즐 | 퍼즐 | https://match.nexalab.app | 연결됨 |
 | `spot` | 콩콩펫 틀린그림찾기 | 찾기 | https://spot.nexalab.app | 연결됨 |
+| `rhythm` | 콩콩펫 리듬 | 리듬 | https://rhythm.nexalab.app | 연결됨 |
 
 - 모든 게임은 nexalab.app의 서브도메인(`<게임>.nexalab.app`)으로 배포한다. 새 게임도 같은 규칙을 따른다
 - 펫 카페의 소개 문구는 실제 게임 내용에 맞춰 다듬는다
