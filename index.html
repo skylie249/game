@@ -145,6 +145,24 @@
     font-size: 15px;
   }
   .card h3 { margin: 16px 0 4px; font-size: 28px; line-height: 1.2; }
+  .series-tag {
+    position: absolute; top: 10px; right: 10px;
+    background: var(--pink); color: #fff;
+    border: 2px solid #fff4d6;
+    border-radius: 999px;
+    padding: 2px 12px;
+    font: 15px "Jua", system-ui, sans-serif;
+  }
+  .group-title {
+    grid-column: 1 / -1;
+    display: flex; align-items: baseline; gap: 10px;
+    margin: 8px 0 -8px;
+    font-size: 26px; line-height: 1.2;
+  }
+  .group-title small { font: 16px "Gowun Dodum", system-ui, sans-serif; color: var(--soft); }
+  .group-title[hidden] { display: none; }
+  .chip.series { border-style: dashed; }
+  .chip.series[aria-pressed="true"] { border-style: solid; }
   .card .desc { margin: 0; font-size: 16px; }
   .tags { list-style: none; padding: 0; margin: 12px 0 0; display: flex; flex-wrap: wrap; gap: 6px; }
   .tags li {
@@ -295,6 +313,7 @@
   const GAMES = [
     {
       id: 'run',
+      series: '콩콩펫',
       title: '콩콩펫런',
       genre: '런',
       url: 'https://run.nexalab.app',
@@ -327,6 +346,7 @@
     },
     {
       id: 'match',
+      series: '콩콩펫',
       title: '콩콩펫 퍼즐',
       genre: '퍼즐',
       url: 'https://match.nexalab.app',
@@ -335,6 +355,7 @@
     },
     {
       id: 'spot',
+      series: '콩콩펫',
       title: '콩콩펫 틀린그림찾기',
       genre: '찾기',
       url: 'https://spot.nexalab.app',
@@ -343,6 +364,7 @@
     },
     {
       id: 'rhythm',
+      series: '콩콩펫',
       title: '콩콩펫 리듬',
       genre: '리듬',
       url: 'https://rhythm.nexalab.app',
@@ -597,6 +619,9 @@
   const grid = document.getElementById('grid');
   const chips = document.getElementById('chips');
   let current = '전체';
+  // 시리즈로 묶인 게임은 장르 칩 대신 '<시리즈> 시리즈' 칩 하나로 모은다
+  const groupKey = g => g.series ? `series:${g.series}` : g.genre;
+  const SERIES = [...new Set(GAMES.map(g => g.series).filter(Boolean))];
 
   function cardHTML(g, plays) {
     const playable = isPlayable(g.url);
@@ -604,8 +629,9 @@
       ? `<a class="btn" href="${esc(g.url)}" target="_blank" rel="noopener" data-id="${esc(g.id)}">▶ 게임 시작</a>`
       : `<span class="btn" role="link" aria-disabled="true">곧 열려요</span>`;
     const tags = (g.tags || []).map(t => `<li>${esc(t)}</li>`).join('');
-    return `<article class="card" data-genre="${esc(g.genre)}" aria-labelledby="t-${esc(g.id)}">
-      <div class="screen">${ART[g.id] || ''}<span class="badge">${esc(g.genre)}</span></div>
+    const series = g.series ? `<span class="series-tag">${esc(g.series)} 시리즈</span>` : '';
+    return `<article class="card" data-group="${esc(groupKey(g))}" aria-labelledby="t-${esc(g.id)}">
+      <div class="screen">${ART[g.id] || ''}<span class="badge">${esc(g.genre)}</span>${series}</div>
       <h3 id="t-${esc(g.id)}">${esc(g.title)}</h3>
       <p class="desc">${esc(g.desc)}</p>
       ${tags ? `<ul class="tags" aria-label="특징">${tags}</ul>` : ''}
@@ -616,7 +642,16 @@
 
   function render() {
     const plays = loadPlays();
-    grid.innerHTML = GAMES.map(g => cardHTML(g, plays)).join('') +
+    const others = GAMES.filter(g => !g.series);
+    const head = (key, title, n) =>
+      `<h3 class="group-title" data-for="${esc(key)}">${esc(title)}<small>${n}개</small></h3>`;
+    const blocks = SERIES.map(sr => {
+      const list = GAMES.filter(g => g.series === sr);
+      return head(`series:${sr}`, `${sr} 시리즈`, list.length) + list.map(g => cardHTML(g, plays)).join('');
+    }).join('');
+    grid.innerHTML = blocks +
+      (SERIES.length && others.length ? head('others', '다른 게임', others.length) : '') +
+      others.map(g => cardHTML(g, plays)).join('') +
       `<div class="soon">
         <div class="plus" aria-hidden="true">+</div>
         <h3>다음 게임 준비 중</h3>
@@ -627,16 +662,22 @@
   }
 
   function renderChips() {
-    const genres = ['전체', ...new Set(GAMES.map(g => g.genre).filter(Boolean))];
-    chips.innerHTML = genres.map(gn =>
-      `<button type="button" class="chip" data-genre="${esc(gn)}" aria-pressed="${gn === current}">${esc(gn)}</button>`
+    const items = [
+      { key: '전체', label: '전체' },
+      ...SERIES.map(sr => ({ key: `series:${sr}`, label: `${sr} 시리즈`, series: true })),
+      ...[...new Set(GAMES.filter(g => !g.series).map(g => g.genre).filter(Boolean))].map(gn => ({ key: gn, label: gn }))
+    ];
+    chips.innerHTML = items.map(it =>
+      `<button type="button" class="chip${it.series ? ' series' : ''}" data-genre="${esc(it.key)}" aria-pressed="${it.key === current}">${esc(it.label)}</button>`
     ).join('');
   }
 
   function applyFilter() {
     grid.querySelectorAll('.card').forEach(c => {
-      c.hidden = !(current === '전체' || c.dataset.genre === current);
+      c.hidden = !(current === '전체' || c.dataset.group === current);
     });
+    // 묶음 제목은 '전체'에서만 보인다
+    grid.querySelectorAll('.group-title').forEach(h => { h.hidden = current !== '전체'; });
     chips.querySelectorAll('.chip').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.genre === current)));
   }
 
