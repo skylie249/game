@@ -1,0 +1,512 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>모모 오락실</title>
+<meta name="description" content="설치 없이 바로 하는 모모 오락실 미니게임 모음">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Jua&display=swap" rel="stylesheet">
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: light-dark(#ffd23f, #211735);
+    --ink: light-dark(#241a3a, #fff4d6);
+    --card: light-dark(#fffaf0, #2f2249);
+    --soft: light-dark(#5a4d70, #d9cdb4);
+    --line: var(--ink);
+    --pink: #ff4f8b;
+    --sky: #3fb5ff;
+    --grape: #241a3a;
+    --cream: #fff4d6;
+    --shadow: light-dark(#241a3a, #0f0a1c);
+  }
+  :root[data-theme="light"] { color-scheme: light; }
+  :root[data-theme="dark"] { color-scheme: dark; }
+
+  * { box-sizing: border-box; }
+  html { overflow-x: clip; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "Gowun Dodum", system-ui, sans-serif;
+    font-size: 16px;
+    line-height: 1.6;
+    overflow-x: clip;
+  }
+  h1, h2, h3, button, .chip, .btn, .badge { font-family: "Jua", system-ui, sans-serif; font-weight: 400; }
+  .wrap { max-width: 1200px; margin: 0 auto; padding: 0 20px; }
+  :focus-visible { outline: 3px solid var(--pink); outline-offset: 3px; }
+
+  /* ---------- 간판 ---------- */
+  .sign {
+    margin-top: 24px;
+    background: var(--grape);
+    color: var(--cream);
+    border: 4px solid var(--line);
+    border-radius: 24px;
+    box-shadow: 0 8px 0 var(--shadow);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+    align-items: center;
+    gap: 16px;
+    padding: 28px;
+    min-width: 0;
+  }
+  .sign-text { min-width: 0; }
+  .sign h1 {
+    margin: 0;
+    font-size: clamp(40px, 7vw, 64px);
+    line-height: 1.1;
+    color: #ffd23f;
+    text-shadow: 0 4px 0 var(--pink);
+    letter-spacing: 1px;
+  }
+  .sign p { margin: 12px 0 0; font-size: 17px; color: var(--cream); }
+  .bulbs { display: flex; gap: 10px; margin-top: 18px; flex-wrap: wrap; }
+  .bulbs span {
+    width: 14px; height: 14px; border-radius: 50%;
+    background: #ffd23f;
+    box-shadow: 0 0 10px #ffd23f;
+    animation: blink 1.2s steps(1) infinite;
+  }
+  .bulbs span:nth-child(even) { background: var(--pink); box-shadow: 0 0 10px var(--pink); animation-delay: .6s; }
+  @keyframes blink { 50% { opacity: .25; } }
+  .stage { width: 100%; height: auto; display: block; border-radius: 16px; border: 3px solid var(--cream); }
+
+  .run-dog { animation: hop .45s ease-in-out infinite alternate; }
+  .run-legs { transform-origin: 0 0; animation: legs .22s linear infinite alternate; }
+  .float { animation: float 2.4s ease-in-out infinite alternate; }
+  .steam path { animation: steam 2s ease-in-out infinite; }
+  .steam path:nth-child(2) { animation-delay: .7s; }
+  .steam path:nth-child(3) { animation-delay: 1.4s; }
+  .twinkle { animation: blink 1.8s steps(1) infinite; }
+  @keyframes hop { to { transform: translateY(-8px); } }
+  @keyframes legs { to { transform: skewX(-18deg); } }
+  @keyframes float { to { transform: translateY(-10px); } }
+  @keyframes steam {
+    0% { opacity: 0; transform: translateY(6px); }
+    40% { opacity: .9; }
+    100% { opacity: 0; transform: translateY(-10px); }
+  }
+
+  /* ---------- 게임 고르기 ---------- */
+  .pick { margin-top: 44px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; }
+  .pick h2 { margin: 0; font-size: clamp(32px, 5vw, 40px); line-height: 1.2; }
+  .chips { display: flex; flex-wrap: wrap; gap: 10px; }
+  .chip {
+    min-height: 44px; padding: 0 20px;
+    font-size: 17px;
+    color: var(--ink);
+    background: var(--card);
+    border: 3px solid var(--line);
+    border-radius: 999px;
+    box-shadow: 0 4px 0 var(--shadow);
+    cursor: pointer;
+    transition: transform .08s, box-shadow .08s;
+  }
+  .chip[aria-pressed="true"] { background: var(--pink); color: #fff; }
+  .chip:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--shadow); }
+
+  /* ---------- 카드 그리드 ---------- */
+  .grid {
+    margin-top: 24px;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+    gap: 28px;
+  }
+  .card {
+    min-width: 0;
+    background: var(--card);
+    border: 4px solid var(--line);
+    border-radius: 24px;
+    box-shadow: 0 8px 0 var(--shadow);
+    padding: 16px;
+    display: flex; flex-direction: column;
+  }
+  .card[hidden] { display: none; }
+  .screen {
+    position: relative;
+    aspect-ratio: 16 / 10;
+    border: 3px solid var(--line);
+    border-radius: 16px;
+    overflow: hidden;
+    background: #1b1430;
+  }
+  .screen svg { width: 100%; height: 100%; display: block; }
+  .badge {
+    position: absolute; top: 10px; left: 10px;
+    background: var(--grape); color: #ffd23f;
+    border: 2px solid #fff4d6;
+    border-radius: 999px;
+    padding: 2px 12px;
+    font-size: 15px;
+  }
+  .card h3 { margin: 16px 0 4px; font-size: 28px; line-height: 1.2; }
+  .card .desc { margin: 0; font-size: 16px; }
+  .tags { list-style: none; padding: 0; margin: 12px 0 0; display: flex; flex-wrap: wrap; gap: 6px; }
+  .tags li {
+    font-size: 13px;
+    border: 2px solid var(--line);
+    border-radius: 999px;
+    padding: 1px 10px;
+  }
+  .last { margin: 12px 0 0; font-size: 14px; color: var(--soft); }
+  .btn {
+    margin-top: auto;
+    display: flex; align-items: center; justify-content: center;
+    min-height: 52px;
+    font-size: 20px;
+    text-decoration: none;
+    color: var(--grape);
+    background: var(--sky);
+    border: 3px solid var(--line);
+    border-radius: 16px;
+    box-shadow: 0 6px 0 var(--shadow);
+    transition: transform .08s, box-shadow .08s;
+  }
+  .card-foot { margin-top: auto; padding-top: 16px; }
+  .btn:active { transform: translateY(4px); box-shadow: 0 2px 0 var(--shadow); }
+  .btn[aria-disabled="true"] {
+    background: transparent; color: var(--soft);
+    border-style: dashed; box-shadow: none; cursor: not-allowed;
+  }
+
+  /* ---------- 준비 중 슬롯 ---------- */
+  .soon {
+    min-width: 0;
+    border: 4px dashed var(--line);
+    border-radius: 24px;
+    padding: 28px 16px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center; gap: 10px;
+    min-height: 260px;
+  }
+  .plus {
+    width: 64px; height: 64px; border-radius: 50%;
+    background: var(--pink); color: #fff;
+    border: 3px solid var(--line);
+    display: grid; place-items: center;
+    font-family: "Jua", sans-serif; font-size: 40px; line-height: 1;
+  }
+  .soon h3 { margin: 0; font-size: 26px; }
+  .soon p { margin: 0; color: var(--soft); }
+
+  footer { margin: 56px 0 32px; text-align: center; font-size: 15px; color: var(--soft); }
+
+  @media (max-width: 600px) {
+    .wrap { padding: 0 16px; }
+    .sign { grid-template-columns: minmax(0, 1fr); padding: 18px; }
+    .sign-art { order: -1; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+  }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="sign">
+      <div class="sign-text">
+        <h1>모모 오락실</h1>
+        <p>설치 없이 바로 하는 우리 동네 미니게임 오락실!</p>
+        <div class="bulbs" aria-hidden="true">
+          <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+        </div>
+      </div>
+      <div class="sign-art">
+        <svg class="stage" viewBox="0 0 400 240" aria-hidden="true">
+          <rect width="400" height="240" fill="#2b1f4d"/>
+          <circle cx="340" cy="46" r="22" fill="#fff4d6"/>
+          <circle cx="331" cy="40" r="22" fill="#2b1f4d"/>
+          <g fill="#ffd23f">
+            <circle class="twinkle" cx="40" cy="30" r="2.5"/>
+            <circle cx="110" cy="58" r="2"/>
+            <circle class="twinkle" cx="190" cy="24" r="2.5" style="animation-delay:.9s"/>
+            <circle cx="260" cy="70" r="2"/>
+            <circle class="twinkle" cx="380" cy="110" r="2" style="animation-delay:.4s"/>
+          </g>
+          <rect y="190" width="400" height="50" fill="#3b2c66"/>
+          <rect y="188" width="400" height="6" fill="#ff4f8b"/>
+
+          <!-- 달리는 강아지 -->
+          <g transform="translate(40 128)">
+            <g class="run-dog">
+              <g class="run-legs" transform="translate(0 0)">
+                <rect x="14" y="44" width="8" height="16" rx="4" fill="#c9852f"/>
+                <rect x="44" y="44" width="8" height="16" rx="4" fill="#c9852f"/>
+              </g>
+              <ellipse cx="34" cy="38" rx="30" ry="18" fill="#f0a94b" stroke="#241a3a" stroke-width="3"/>
+              <path d="M4 32 q-10 -10 -4 -18" stroke="#241a3a" stroke-width="5" stroke-linecap="round" fill="none"/>
+              <circle cx="66" cy="22" r="18" fill="#f0a94b" stroke="#241a3a" stroke-width="3"/>
+              <ellipse cx="56" cy="10" rx="7" ry="12" fill="#c9852f" stroke="#241a3a" stroke-width="3" transform="rotate(-20 56 10)"/>
+              <circle cx="72" cy="19" r="3" fill="#241a3a"/>
+              <circle cx="84" cy="26" r="3.5" fill="#241a3a"/>
+              <circle cx="66" cy="29" r="3" fill="#ff8fb3"/>
+            </g>
+          </g>
+
+          <!-- 김 나는 커피잔 -->
+          <g transform="translate(170 120)">
+            <g class="steam" fill="none" stroke="#fff4d6" stroke-width="4" stroke-linecap="round">
+              <path d="M14 10 q-6 -8 0 -16 q6 -8 0 -16"/>
+              <path d="M30 10 q-6 -8 0 -16 q6 -8 0 -16"/>
+              <path d="M46 10 q-6 -8 0 -16 q6 -8 0 -16"/>
+            </g>
+            <path d="M66 32 h10 a14 14 0 0 1 0 28 h-10" fill="none" stroke="#241a3a" stroke-width="8"/>
+            <path d="M66 32 h10 a14 14 0 0 1 0 28 h-10" fill="none" stroke="#fffaf0" stroke-width="3"/>
+            <path d="M0 20 h66 v34 a20 20 0 0 1 -20 20 h-26 a20 20 0 0 1 -20 -20 z" fill="#fffaf0" stroke="#241a3a" stroke-width="3"/>
+            <rect x="0" y="20" width="66" height="10" fill="#8a5632" stroke="#241a3a" stroke-width="3"/>
+            <path d="M26 46 a7 7 0 0 1 7 -6 a7 7 0 0 1 7 6 q0 6 -7 12 q-7 -6 -7 -12 z" fill="#ff4f8b"/>
+            <ellipse cx="33" cy="76" rx="46" ry="6" fill="#ffd23f" stroke="#241a3a" stroke-width="3"/>
+          </g>
+
+          <!-- 꼬마 유령 -->
+          <g transform="translate(290 96)">
+            <g class="float">
+              <path d="M0 40 a32 32 0 0 1 64 0 v40 l-10 -8 l-11 8 l-11 -8 l-11 8 l-11 -8 l-10 8 z" fill="#fffaf0" stroke="#241a3a" stroke-width="3"/>
+              <circle cx="22" cy="38" r="4" fill="#241a3a"/>
+              <circle cx="42" cy="38" r="4" fill="#241a3a"/>
+              <circle cx="14" cy="48" r="4" fill="#ffb3cb"/>
+              <circle cx="50" cy="48" r="4" fill="#ffb3cb"/>
+              <path d="M27 50 q5 5 10 0" stroke="#241a3a" stroke-width="3" fill="none" stroke-linecap="round"/>
+            </g>
+          </g>
+        </svg>
+      </div>
+    </header>
+
+    <main>
+      <section class="pick" aria-labelledby="pick-title">
+        <h2 id="pick-title">게임 고르기</h2>
+        <div class="chips" id="chips" role="group" aria-label="장르로 거르기"></div>
+      </section>
+
+      <div class="grid" id="grid"></div>
+    </main>
+
+    <footer>모모 오락실 · 폰, 태블릿, 컴퓨터 어디서든 바로 즐겨요</footer>
+  </div>
+
+<script>
+  // ---------- 게임 데이터: 새 게임은 여기에 한 줄 추가 ----------
+  const GAMES = [
+    {
+      id: 'run',
+      title: '콩콩펫런',
+      genre: '런',
+      url: 'https://run.nexalab.app',
+      desc: '콩콩 뛰는 강아지와 함께 장애물을 넘고 간식을 모아요. 얼마나 멀리 달릴 수 있을까요?',
+      tags: ['한 손 터치', '짧은 판']
+    },
+    {
+      id: 'cafe',
+      title: '펫 카페',
+      genre: '경영',
+      url: 'https://petcafe.nexalab.app',
+      desc: '귀여운 동물 손님들이 찾아오는 카페를 운영해요. 주문을 받고 음료를 만들어 카페를 키워 봐요.',
+      tags: ['차근차근', '꾸미기']
+    },
+    {
+      id: 'horror',
+      title: '한밤의 학교',
+      genre: '공포',
+      url: 'https://night.nexalab.app',
+      desc: '불 꺼진 밤의 학교를 손전등 하나로 탐험해요. 수줍은 꼬마 유령들이 숨어 있대요!',
+      tags: ['살짝 오싹', '탐험']
+    }
+  ];
+
+  // ---------- 카드 화면 그림 (id별 인라인 SVG) ----------
+  const ART = {
+    run: `<svg viewBox="0 0 320 200" aria-hidden="true">
+      <rect width="320" height="200" fill="#8fd8ff"/>
+      <circle cx="270" cy="40" r="20" fill="#ffd23f"/>
+      <ellipse cx="70" cy="44" rx="30" ry="12" fill="#fff"/>
+      <ellipse cx="170" cy="30" rx="24" ry="10" fill="#fff"/>
+      <rect y="150" width="320" height="50" fill="#5cc46a"/>
+      <rect y="150" width="320" height="6" fill="#3e9e4c"/>
+      <g fill="#ffd23f" stroke="#241a3a" stroke-width="2.5">
+        <circle cx="190" cy="92" r="8"/><circle cx="220" cy="82" r="8"/><circle cx="250" cy="92" r="8"/>
+      </g>
+      <g transform="translate(262 118)">
+        <rect width="16" height="32" rx="3" fill="#ff4f8b" stroke="#241a3a" stroke-width="3"/>
+        <rect x="-6" y="-6" width="28" height="10" rx="3" fill="#ff4f8b" stroke="#241a3a" stroke-width="3"/>
+      </g>
+      <g transform="translate(60 90)">
+        <g class="run-dog">
+          <ellipse cx="34" cy="38" rx="30" ry="18" fill="#f0a94b" stroke="#241a3a" stroke-width="3"/>
+          <rect x="14" y="48" width="8" height="12" rx="4" fill="#c9852f" stroke="#241a3a" stroke-width="2"/>
+          <rect x="44" y="48" width="8" height="12" rx="4" fill="#c9852f" stroke="#241a3a" stroke-width="2"/>
+          <path d="M4 32 q-10 -10 -4 -18" stroke="#241a3a" stroke-width="5" stroke-linecap="round" fill="none"/>
+          <circle cx="66" cy="22" r="18" fill="#f0a94b" stroke="#241a3a" stroke-width="3"/>
+          <ellipse cx="56" cy="10" rx="7" ry="12" fill="#c9852f" stroke="#241a3a" stroke-width="3" transform="rotate(-20 56 10)"/>
+          <circle cx="72" cy="19" r="3" fill="#241a3a"/>
+          <circle cx="84" cy="26" r="3.5" fill="#241a3a"/>
+          <circle cx="66" cy="29" r="3" fill="#ff8fb3"/>
+        </g>
+      </g>
+    </svg>`,
+    cafe: `<svg viewBox="0 0 320 200" aria-hidden="true">
+      <rect width="320" height="200" fill="#ffe6ef"/>
+      <g fill="#ffc6d9">
+        <rect x="0" y="0" width="20" height="120"/><rect x="40" y="0" width="20" height="120"/>
+        <rect x="80" y="0" width="20" height="120"/><rect x="120" y="0" width="20" height="120"/>
+        <rect x="160" y="0" width="20" height="120"/><rect x="200" y="0" width="20" height="120"/>
+        <rect x="240" y="0" width="20" height="120"/><rect x="280" y="0" width="20" height="120"/>
+      </g>
+      <path d="M0 0 h320 v26 q-20 14 -40 0 q-20 14 -40 0 q-20 14 -40 0 q-20 14 -40 0 q-20 14 -40 0 q-20 14 -40 0 q-20 14 -40 0 q-20 14 -40 0 z" fill="#3fb5ff" stroke="#241a3a" stroke-width="3"/>
+      <rect y="120" width="320" height="80" fill="#c98a5a" stroke="#241a3a" stroke-width="3"/>
+      <rect y="120" width="320" height="12" fill="#a86a3e"/>
+      <!-- 고양이 손님 -->
+      <g transform="translate(40 56)">
+        <path d="M6 20 l6 -20 l12 14 z M54 20 l-6 -20 l-12 14 z" fill="#9a9aa8" stroke="#241a3a" stroke-width="3" stroke-linejoin="round"/>
+        <circle cx="30" cy="34" r="26" fill="#b8b8c6" stroke="#241a3a" stroke-width="3"/>
+        <circle cx="21" cy="32" r="3.5" fill="#241a3a"/><circle cx="39" cy="32" r="3.5" fill="#241a3a"/>
+        <path d="M26 42 q4 4 8 0" stroke="#241a3a" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+        <circle cx="13" cy="42" r="4" fill="#ffb3cb"/><circle cx="47" cy="42" r="4" fill="#ffb3cb"/>
+      </g>
+      <!-- 커피잔 -->
+      <g transform="translate(140 74)">
+        <g class="steam" fill="none" stroke="#fffaf0" stroke-width="4" stroke-linecap="round">
+          <path d="M12 8 q-5 -6 0 -12 q5 -6 0 -12" stroke="#d9a7bb"/>
+          <path d="M26 8 q-5 -6 0 -12 q5 -6 0 -12" stroke="#d9a7bb"/>
+        </g>
+        <path d="M52 22 h6 a10 10 0 0 1 0 20 h-6" fill="none" stroke="#241a3a" stroke-width="4"/>
+        <path d="M0 14 h52 v26 a16 16 0 0 1 -16 16 h-20 a16 16 0 0 1 -16 -16 z" fill="#fffaf0" stroke="#241a3a" stroke-width="3"/>
+        <path d="M20 34 a5 5 0 0 1 6 -4 a5 5 0 0 1 6 4 q0 5 -6 9 q-6 -4 -6 -9 z" fill="#ff4f8b"/>
+      </g>
+      <!-- 케이크 -->
+      <g transform="translate(228 76)">
+        <rect x="0" y="20" width="56" height="34" rx="6" fill="#fffaf0" stroke="#241a3a" stroke-width="3"/>
+        <path d="M0 30 q7 8 14 0 q7 8 14 0 q7 8 14 0 q7 8 14 0" fill="none" stroke="#ff4f8b" stroke-width="4"/>
+        <circle cx="28" cy="12" r="8" fill="#ff4f8b" stroke="#241a3a" stroke-width="3"/>
+      </g>
+    </svg>`,
+    horror: `<svg viewBox="0 0 320 200" aria-hidden="true">
+      <rect width="320" height="200" fill="#2b1f4d"/>
+      <circle cx="270" cy="38" r="20" fill="#fff4d6"/>
+      <circle cx="262" cy="33" r="20" fill="#2b1f4d"/>
+      <g fill="#ffd23f"><circle cx="40" cy="24" r="2"/><circle cx="120" cy="40" r="2"/><circle cx="200" cy="18" r="2"/></g>
+      <rect y="168" width="320" height="32" fill="#3b2c66"/>
+      <!-- 학교 건물 -->
+      <g stroke="#241a3a" stroke-width="3">
+        <rect x="30" y="80" width="170" height="90" fill="#5a4b8a"/>
+        <rect x="95" y="50" width="40" height="34" fill="#5a4b8a"/>
+        <circle cx="115" cy="66" r="10" fill="#fff4d6"/>
+        <rect x="45" y="96" width="24" height="22" fill="#1b1430"/>
+        <rect x="80" y="96" width="24" height="22" fill="#ffd23f"/>
+        <rect x="126" y="96" width="24" height="22" fill="#1b1430"/>
+        <rect x="161" y="96" width="24" height="22" fill="#1b1430"/>
+        <rect x="100" y="134" width="30" height="36" fill="#1b1430"/>
+      </g>
+      <path d="M115 66 v-6 M115 66 h5" stroke="#241a3a" stroke-width="2"/>
+      <!-- 손전등 빛 -->
+      <path d="M232 170 L300 104 L320 150 Z" fill="#fff4d6" opacity=".18"/>
+      <!-- 꼬마 유령 -->
+      <g transform="translate(232 86)">
+        <g class="float">
+          <path d="M0 30 a24 24 0 0 1 48 0 v30 l-8 -6 l-8 6 l-8 -6 l-8 6 l-8 -6 l-8 6 z" fill="#fffaf0" stroke="#241a3a" stroke-width="3"/>
+          <circle cx="16" cy="28" r="3.5" fill="#241a3a"/><circle cx="32" cy="28" r="3.5" fill="#241a3a"/>
+          <circle cx="10" cy="36" r="3" fill="#ffb3cb"/><circle cx="38" cy="36" r="3" fill="#ffb3cb"/>
+          <ellipse cx="24" cy="38" rx="3" ry="3.5" fill="#241a3a"/>
+        </g>
+      </g>
+    </svg>`
+  };
+
+  // ---------- 유틸 ----------
+  const STORE_KEY = 'momo-arcade';
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const isPlayable = url => /^https?:\/\//i.test(url || '');
+
+  function loadPlays() {
+    try {
+      const raw = localStorage.getItem(STORE_KEY);
+      const data = raw ? JSON.parse(raw) : {};
+      return data && typeof data === 'object' ? data : {};
+    } catch (e) { return {}; }
+  }
+  function savePlay(id) {
+    try {
+      const data = loadPlays();
+      data[id] = Date.now();
+      localStorage.setItem(STORE_KEY, JSON.stringify(data));
+    } catch (e) { /* 저장 실패해도 계속 동작 */ }
+  }
+  function lastText(ts) {
+    if (!ts) return '아직 안 해 봤어요';
+    const d = new Date(ts);
+    if (isNaN(d)) return '아직 안 해 봤어요';
+    return `마지막으로 한 날: ${d.getMonth() + 1}월 ${d.getDate()}일`;
+  }
+
+  // ---------- 렌더링 ----------
+  const grid = document.getElementById('grid');
+  const chips = document.getElementById('chips');
+  let current = '전체';
+
+  function cardHTML(g, plays) {
+    const playable = isPlayable(g.url);
+    const btn = playable
+      ? `<a class="btn" href="${esc(g.url)}" target="_blank" rel="noopener" data-id="${esc(g.id)}">▶ 게임 시작</a>`
+      : `<span class="btn" role="link" aria-disabled="true">곧 열려요</span>`;
+    const tags = (g.tags || []).map(t => `<li>${esc(t)}</li>`).join('');
+    return `<article class="card" data-genre="${esc(g.genre)}" aria-labelledby="t-${esc(g.id)}">
+      <div class="screen">${ART[g.id] || ''}<span class="badge">${esc(g.genre)}</span></div>
+      <h3 id="t-${esc(g.id)}">${esc(g.title)}</h3>
+      <p class="desc">${esc(g.desc)}</p>
+      ${tags ? `<ul class="tags" aria-label="특징">${tags}</ul>` : ''}
+      <p class="last" data-last="${esc(g.id)}">${esc(lastText(plays[g.id]))}</p>
+      <div class="card-foot">${btn}</div>
+    </article>`;
+  }
+
+  function render() {
+    const plays = loadPlays();
+    grid.innerHTML = GAMES.map(g => cardHTML(g, plays)).join('') +
+      `<div class="soon">
+        <div class="plus" aria-hidden="true">+</div>
+        <h3>다음 게임 준비 중</h3>
+        <p>새로운 게임이 곧 이 자리에 들어와요!</p>
+      </div>`;
+    renderChips();
+    applyFilter();
+  }
+
+  function renderChips() {
+    const genres = ['전체', ...new Set(GAMES.map(g => g.genre).filter(Boolean))];
+    chips.innerHTML = genres.map(gn =>
+      `<button type="button" class="chip" data-genre="${esc(gn)}" aria-pressed="${gn === current}">${esc(gn)}</button>`
+    ).join('');
+  }
+
+  function applyFilter() {
+    grid.querySelectorAll('.card').forEach(c => {
+      c.hidden = !(current === '전체' || c.dataset.genre === current);
+    });
+    chips.querySelectorAll('.chip').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.genre === current)));
+  }
+
+  chips.addEventListener('click', e => {
+    const b = e.target.closest('.chip');
+    if (!b) return;
+    current = b.dataset.genre;
+    applyFilter();
+  });
+
+  grid.addEventListener('click', e => {
+    const a = e.target.closest('a.btn[data-id]');
+    if (!a) return;
+    const id = a.dataset.id;
+    savePlay(id);
+    const p = grid.querySelector(`[data-last="${CSS.escape(id)}"]`);
+    if (p) p.textContent = lastText(Date.now());
+  });
+
+  render();
+</script>
+</body>
+</html>
