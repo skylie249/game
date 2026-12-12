@@ -5,6 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>모모 오락실</title>
 <meta name="description" content="설치 없이 바로 하는 모모 오락실 미니게임 모음">
+<meta name="theme-color" content="#241a3a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="모모 오락실">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Jua&display=swap" rel="stylesheet">
@@ -74,6 +80,31 @@
   }
   .bulbs span:nth-child(even) { background: var(--pink); box-shadow: 0 0 10px var(--pink); animation-delay: .6s; }
   @keyframes blink { 50% { opacity: .25; } }
+  .install {
+    margin-top: 20px;
+    display: inline-flex; align-items: center; gap: 8px;
+    min-height: 48px; padding: 0 20px;
+    font: 19px "Jua", system-ui, sans-serif;
+    color: var(--grape); background: #ffd23f;
+    border: 3px solid var(--cream); border-radius: 16px;
+    box-shadow: 0 5px 0 var(--pink);
+    cursor: pointer;
+  }
+  .install:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--pink); }
+  .install[hidden] { display: none; }
+  .install svg { width: 22px; height: 22px; }
+  .sheet {
+    border: 4px solid var(--line); border-radius: 24px;
+    background: var(--card); color: var(--ink);
+    padding: 24px; max-width: min(420px, calc(100vw - 32px));
+    box-shadow: 0 10px 0 var(--shadow);
+  }
+  .sheet::backdrop { background: rgba(20, 12, 36, .55); }
+  .sheet h2 { margin: 0 0 12px; font-size: 28px; line-height: 1.2; }
+  .sheet ol { margin: 0; padding-left: 22px; font-size: 17px; }
+  .sheet li + li { margin-top: 8px; }
+  .sheet p { margin: 14px 0 0; font-size: 15px; color: var(--soft); }
+  .sheet .btn { margin-top: 18px; width: 100%; cursor: pointer; font-family: "Jua", system-ui, sans-serif; }
   .stage { width: 100%; height: auto; display: block; border-radius: 16px; border: 3px solid var(--cream); }
 
   .run-dog { animation: hop .45s ease-in-out infinite alternate; }
@@ -242,6 +273,16 @@
 </style>
 </head>
 <body>
+  <dialog class="sheet" id="iosSheet" aria-labelledby="iosTitle">
+    <h2 id="iosTitle">홈 화면에 설치하기</h2>
+    <ol>
+      <li>사파리 아래쪽의 <b>공유</b> 버튼(네모에 위쪽 화살표)을 눌러요.</li>
+      <li><b>홈 화면에 추가</b>를 골라요.</li>
+      <li>오른쪽 위 <b>추가</b>를 누르면 끝!</li>
+    </ol>
+    <p>한 번 설치하면 모든 게임을 오락실 아이콘 하나로 열 수 있어요. 새 게임도 자동으로 들어와요.</p>
+    <button type="button" class="btn" id="iosClose">알겠어요</button>
+  </dialog>
   <div class="wrap">
     <header class="sign">
       <div class="sign-text">
@@ -250,6 +291,10 @@
         <div class="bulbs" aria-hidden="true">
           <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
         </div>
+        <button type="button" class="install" id="installBtn" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11m0 0l-4-4m4 4l4-4M5 17v3h14v-3" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          홈 화면에 오락실 설치
+        </button>
       </div>
       <div class="sign-art">
         <svg class="stage" viewBox="0 0 400 240" aria-hidden="true">
@@ -746,6 +791,43 @@
   });
 
   render();
+
+  // ---------- 오락실 설치(PWA) ----------
+  const installBtn = document.getElementById('installBtn');
+  const iosSheet = document.getElementById('iosSheet');
+  const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  let deferred = null;
+
+  if (!standalone()) {
+    // 안드로이드·PC 크롬: 브라우저가 설치 가능하다고 알려 줄 때 버튼을 보인다
+    window.addEventListener('beforeinstallprompt', e => {
+      e.preventDefault();
+      deferred = e;
+      installBtn.hidden = false;
+    });
+    // 아이폰·아이패드 사파리: 설치 안내를 보여 준다
+    if (isIOS) installBtn.hidden = false;
+  }
+  installBtn.addEventListener('click', async () => {
+    if (deferred) {
+      deferred.prompt();
+      try { await deferred.userChoice; } catch (e) {}
+      deferred = null;
+      installBtn.hidden = true;
+    } else if (isIOS && iosSheet.showModal) {
+      iosSheet.showModal();
+    }
+  });
+  document.getElementById('iosClose').addEventListener('click', () => iosSheet.close());
+  window.addEventListener('appinstalled', () => { installBtn.hidden = true; });
+
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('sw.js').catch(() => { /* 지원하지 않는 곳에서는 그냥 웹페이지로 동작 */ });
+    });
+  }
 </script>
 </body>
 </html>

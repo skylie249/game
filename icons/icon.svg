@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" fill="#ffd23f"/>
+  <!-- 오락실 게임기 (가운데 80% 안전 영역 안) -->
+  <path d="M146 96 h220 a26 26 0 0 1 26 26 v290 h-272 v-290 a26 26 0 0 1 26 -26 z" fill="#241a3a"/>
+  <rect x="146" y="104" width="220" height="40" rx="14" fill="#ff4f8b"/>
+  <g fill="#ffd23f"><circle cx="186" cy="124" r="7"/><circle cx="226" cy="124" r="7"/><circle cx="266" cy="124" r="7"/><circle cx="306" cy="124" r="7"/></g>
+  <rect x="168" y="162" width="176" height="136" rx="18" fill="#8fd3ff"/>
+  <rect x="168" y="262" width="176" height="36" fill="#7ccf6a"/>
+  <!-- 화면 속 강아지 -->
+  <ellipse cx="248" cy="252" rx="40" ry="24" fill="#f4a259"/>
+  <circle cx="276" cy="216" r="28" fill="#f4a259"/>
+  <ellipse cx="258" cy="196" rx="10" ry="18" fill="#8a4b20"/>
+  <circle cx="284" cy="212" r="5" fill="#241a3a"/>
+  <circle cx="300" cy="222" r="6" fill="#241a3a"/>
+  <!-- 조작부 -->
+  <rect x="146" y="318" width="220" height="64" fill="#3b2a5c"/>
+  <rect x="190" y="342" width="10" height="26" rx="5" fill="#fff4d6"/>
+  <circle cx="195" cy="340" r="13" fill="#ff4f8b"/>
+  <circle cx="290" cy="350" r="13" fill="#3fb5ff"/>
+  <circle cx="324" cy="350" r="13" fill="#ffd23f"/>
+  <rect x="120" y="404" width="272" height="20" rx="8" fill="#241a3a"/>
+</svg>
