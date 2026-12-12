@@ -161,6 +161,23 @@
   }
   .group-title small { font: 16px "Gowun Dodum", system-ui, sans-serif; color: var(--soft); }
   .group-title[hidden] { display: none; }
+  .new {
+    display: inline-block; vertical-align: middle;
+    margin-left: 8px; padding: 1px 10px;
+    font: 15px "Jua", system-ui, sans-serif; line-height: 1.5;
+    color: #fff; background: #e8251a;
+    border: 2px solid var(--line); border-radius: 999px;
+    transform: rotate(-4deg);
+    animation: newpop 1.6s ease-in-out infinite;
+  }
+  @keyframes newpop { 50% { transform: rotate(-4deg) scale(1.1); } }
+  .news { margin: 0 0 6px; font-size: 14px; color: #c41d14; }
+  :root[data-theme="dark"] .news { color: #ff8f86; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .news { color: #ff8f86; } }
+  .chip .dot {
+    display: inline-block; width: 9px; height: 9px; margin-left: 6px;
+    border-radius: 50%; background: #e8251a; vertical-align: middle;
+  }
   .chip.series { border-style: dashed; }
   .chip.series[aria-pressed="true"] { border-style: solid; }
   .card .desc { margin: 0; font-size: 16px; }
@@ -313,6 +330,7 @@
   const GAMES = [
     {
       id: 'run',
+      updated: '2026-12-11',
       series: '콩콩펫',
       title: '콩콩펫런',
       genre: '런',
@@ -322,6 +340,7 @@
     },
     {
       id: 'cafe',
+      updated: '2026-12-11',
       title: '펫 카페',
       genre: '경영',
       url: 'https://petcafe.nexalab.app',
@@ -330,6 +349,7 @@
     },
     {
       id: 'horror',
+      updated: '2026-12-11',
       title: '한밤의 학교',
       genre: '공포',
       url: 'https://night.nexalab.app',
@@ -338,6 +358,7 @@
     },
     {
       id: 'exorcist',
+      updated: '2026-12-11',
       title: '꼬마 퇴마사 키우기',
       genre: '육성',
       url: 'https://exorcist.nexalab.app',
@@ -346,6 +367,7 @@
     },
     {
       id: 'match',
+      updated: '2026-12-11',
       series: '콩콩펫',
       title: '콩콩펫 퍼즐',
       genre: '퍼즐',
@@ -355,6 +377,7 @@
     },
     {
       id: 'spot',
+      updated: '2026-12-11',
       series: '콩콩펫',
       title: '콩콩펫 틀린그림찾기',
       genre: '찾기',
@@ -364,6 +387,7 @@
     },
     {
       id: 'rhythm',
+      updated: '2026-12-11',
       series: '콩콩펫',
       title: '콩콩펫 리듬',
       genre: '리듬',
@@ -623,6 +647,22 @@
   const groupKey = g => g.series ? `series:${g.series}` : g.genre;
   const SERIES = [...new Set(GAMES.map(g => g.series).filter(Boolean))];
 
+  // ---------- 업데이트(NEW) 확인 ----------
+  // updated 날짜가 최근 NEW_DAYS일 안이고, 그 뒤로 이 기기에서 아직 안 해 봤으면 NEW
+  const NEW_DAYS = 14;
+  function parseDay(str) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(str || '');
+    return m ? new Date(+m[1], +m[2] - 1, +m[3]) : null;   // 로컬 날짜로 해석
+  }
+  function isNew(g, plays) {
+    const d = parseDay(g.updated);
+    if (!d) return false;
+    const today = new Date(); today.setHours(0, 0, 0, 0);
+    if ((today - d) / 86400000 > NEW_DAYS) return false;
+    const last = Number(plays[g.id]) || 0;
+    return last < d.getTime();
+  }
+
   function cardHTML(g, plays) {
     const playable = isPlayable(g.url);
     const btn = playable
@@ -632,7 +672,8 @@
     const series = g.series ? `<span class="series-tag">${esc(g.series)} 시리즈</span>` : '';
     return `<article class="card" data-group="${esc(groupKey(g))}" aria-labelledby="t-${esc(g.id)}">
       <div class="screen">${ART[g.id] || ''}<span class="badge">${esc(g.genre)}</span>${series}</div>
-      <h3 id="t-${esc(g.id)}">${esc(g.title)}</h3>
+      <h3 id="t-${esc(g.id)}">${esc(g.title)}${isNew(g, plays) ? '<span class="new">NEW</span>' : ''}</h3>
+      ${g.news && isNew(g, plays) ? `<p class="news">${esc(g.news)}</p>` : ''}
       <p class="desc">${esc(g.desc)}</p>
       ${tags ? `<ul class="tags" aria-label="특징">${tags}</ul>` : ''}
       <p class="last" data-last="${esc(g.id)}">${esc(lastText(plays[g.id]))}</p>
@@ -667,9 +708,12 @@
       ...SERIES.map(sr => ({ key: `series:${sr}`, label: `${sr} 시리즈`, series: true })),
       ...[...new Set(GAMES.filter(g => !g.series).map(g => g.genre).filter(Boolean))].map(gn => ({ key: gn, label: gn }))
     ];
-    chips.innerHTML = items.map(it =>
-      `<button type="button" class="chip${it.series ? ' series' : ''}" data-genre="${esc(it.key)}" aria-pressed="${it.key === current}">${esc(it.label)}</button>`
-    ).join('');
+    const plays = loadPlays();
+    const hasNew = key => GAMES.some(g => (key === '전체' || groupKey(g) === key) && isNew(g, plays));
+    chips.innerHTML = items.map(it => {
+      const dot = it.key !== '전체' && hasNew(it.key) ? '<span class="dot" aria-label="새 소식"></span>' : '';
+      return `<button type="button" class="chip${it.series ? ' series' : ''}" data-genre="${esc(it.key)}" aria-pressed="${it.key === current}">${esc(it.label)}${dot}</button>`;
+    }).join('');
   }
 
   function applyFilter() {
@@ -695,6 +739,10 @@
     savePlay(id);
     const p = grid.querySelector(`[data-last="${CSS.escape(id)}"]`);
     if (p) p.textContent = lastText(Date.now());
+    // 해 본 게임은 NEW 표시를 지운다
+    const card = a.closest('.card');
+    if (card) card.querySelectorAll('.new, .news').forEach(el => el.remove());
+    renderChips();
   });
 
   render();
